@@ -5,6 +5,7 @@
 packages:
   upstream: !include everything-presence-pro-wifi.yaml
   icepro_base: !include common/icepro-base.yaml
+  icepro_relay: !include common/icepro-relay.yaml
   icepro_wifi: !include common/icepro-wifi.yaml
 
 esphome:

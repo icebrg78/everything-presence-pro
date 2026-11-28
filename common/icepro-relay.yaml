@@ -1,0 +1,16 @@
+# ICEPRO overlay - alarm relay.
+# Upstream first drives the relay from on_boot priority 375 + 200 ms. With a
+# Normally Closed alarm loop the relay is released from reset until then, so
+# the zone is open for the whole early boot. The contact/trigger mode selects
+# are restored at setup priority HARDWARE (800), so the idle level is already
+# known at priority 700: close the loop there. update_relay_state still runs
+# at 375 and applies the real motion/presence state.
+esphome:
+  on_boot:
+    - priority: 700
+      then:
+        - lambda: |-
+            if (id(system_alarm_mode).current_option() != "Disabled" &&
+                id(relay_contact_mode).current_option() == "Normally Closed (NC)") {
+              id(system_alarm_relay).turn_on();
+            }
