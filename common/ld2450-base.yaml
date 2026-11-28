@@ -411,7 +411,7 @@ number:
     mode: box
     optimistic: true
     restore_value: true
-    initial_value: 0
+    initial_value: 100
     entity_category: config
 
   # Grace period after the static presence radar stops seeing anyone while a

@@ -1,0 +1,72 @@
+# ICEPRO overlay - Bluetooth builds only.
+# Low-memory guard: when the heap stays critically low while Bluetooth is
+# running, pause Bluetooth for a short time (drops the proxied connections and
+# frees the controller memory) instead of letting the API / Wi-Fi stack starve
+# until the 15-minute reboot timeout. Uses the same stop-scan / disable /
+# enable / start-scan sequence the Lite firmware uses around its update check.
+# Thresholds are far below normal operation (free ~60-75 KB, largest block
+# ~23-48 KB) and must hold for two consecutive 60 s samples.
+
+globals:
+  - id: icepro_ble_low_samples
+    type: int
+    restore_value: no
+    initial_value: '0'
+  - id: icepro_ble_guard_trips
+    type: int
+    restore_value: no
+    initial_value: '0'
+
+switch:
+  - platform: template
+    name: "BLE Low Memory Guard"
+    id: icepro_ble_guard
+    icon: "mdi:shield-check"
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    entity_category: config
+
+sensor:
+  - platform: template
+    name: "BLE Guard Trips"
+    icon: "mdi:shield-alert"
+    accuracy_decimals: 0
+    update_interval: 60s
+    entity_category: diagnostic
+    lambda: |-
+      return id(icepro_ble_guard_trips);
+
+interval:
+  - interval: 60s
+    then:
+      - if:
+          condition:
+            lambda: |-
+              if (!id(icepro_ble_guard).state || esp32_ble::global_ble == nullptr ||
+                  !esp32_ble::global_ble->is_active()) {
+                id(icepro_ble_low_samples) = 0;
+                return false;
+              }
+              const float free_heap = id(icepro_heap_free).state;
+              const float block = id(icepro_heap_block).state;
+              if (std::isnan(free_heap) || std::isnan(block)) return false;
+              if (free_heap < 16000.0f || block < 6000.0f) {
+                id(icepro_ble_low_samples) += 1;
+              } else {
+                id(icepro_ble_low_samples) = 0;
+              }
+              return id(icepro_ble_low_samples) >= 2;
+          then:
+            - lambda: |-
+                id(icepro_ble_low_samples) = 0;
+                id(icepro_ble_guard_trips) += 1;
+                ESP_LOGW("icepro", "Heap critically low (free %.0f, block %.0f): pausing Bluetooth for 30 s",
+                         id(icepro_heap_free).state, id(icepro_heap_block).state);
+            - esp32_ble_tracker.stop_scan:
+            - delay: 5s
+            - ble.disable:
+            - delay: 20s
+            - ble.enable:
+            - delay: 5s
+            - esp32_ble_tracker.start_scan:
+                continuous: true

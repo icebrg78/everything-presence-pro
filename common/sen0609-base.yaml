@@ -248,19 +248,39 @@ button:
     id: set_dfrobot_distance
     entity_category: config
     on_press:
-      - switch.turn_off: dfrobot_sensor
-      - delay: 1s
-      - uart.write:
-          id: uart_bus_dfrobot
-          data: !lambda |-
-            auto ms = str_sprintf("setRange %.1f %.1f\r\n", id(dfrobot_min_distance).state, id(dfrobot_max_distance).state);
-            return std::vector<unsigned char>(ms.begin(), ms.end());
-      - delay: 1s
-      - uart.write:
-          id: uart_bus_dfrobot
-          data: "saveConfig\r\n"
-      - delay: 1s
-      - switch.turn_on: dfrobot_sensor
+      # icepro: the radar silently ignores setRange when min >= max, leaving the
+      # old range active while the sliders show the new one. Refuse it here and
+      # say so in "Static Range Status".
+      - if:
+          condition:
+            lambda: 'return id(dfrobot_min_distance).state < id(dfrobot_max_distance).state;'
+          then:
+            - switch.turn_off: dfrobot_sensor
+            - delay: 1s
+            - uart.write:
+                id: uart_bus_dfrobot
+                data: !lambda |-
+                  auto ms = str_sprintf("setRange %.1f %.1f\r\n", id(dfrobot_min_distance).state, id(dfrobot_max_distance).state);
+                  return std::vector<unsigned char>(ms.begin(), ms.end());
+            - delay: 1s
+            - uart.write:
+                id: uart_bus_dfrobot
+                data: "saveConfig\r\n"
+            - delay: 1s
+            - switch.turn_on: dfrobot_sensor
+            - text_sensor.template.publish:
+                id: icepro_static_range_status
+                state: !lambda |-
+                  return str_sprintf("Applied %.1f-%.1f m", id(dfrobot_min_distance).state, id(dfrobot_max_distance).state);
+          else:
+            - logger.log:
+                level: WARN
+                format: "Static range NOT applied: min %.1f m is not below max %.1f m"
+                args: ['id(dfrobot_min_distance).state', 'id(dfrobot_max_distance).state']
+            - text_sensor.template.publish:
+                id: icepro_static_range_status
+                state: !lambda |-
+                  return str_sprintf("REJECTED: min %.1f m is not below max %.1f m", id(dfrobot_min_distance).state, id(dfrobot_max_distance).state);
  
   - platform: template
     name: "Apply Static Sensitivity Settings"
@@ -387,3 +407,12 @@ uart:
         delimiter: "\n"
       sequence:
         - lambda: UARTDebug::log_string(direction, bytes);
+
+# icepro: result of the last "Apply Static Range Settings" press.
+text_sensor:
+  - platform: template
+    name: "Static Range Status"
+    id: icepro_static_range_status
+    icon: "mdi:radar"
+    entity_category: diagnostic
+    update_interval: never

@@ -14,12 +14,14 @@ sensor:
   - platform: debug
     free:
       name: "Heap Free"
+      id: icepro_heap_free
       entity_category: diagnostic
     min_free:
       name: "Heap Min Free"
       entity_category: diagnostic
     block:
       name: "Heap Largest Block"
+      id: icepro_heap_block
       entity_category: diagnostic
     loop_time:
       name: "Loop Time"

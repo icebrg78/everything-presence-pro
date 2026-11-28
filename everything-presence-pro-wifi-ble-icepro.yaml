@@ -12,11 +12,12 @@ packages:
   upstream: !include everything-presence-pro-wifi-ble.yaml
   icepro_base: !include common/icepro-base.yaml
   icepro_wifi: !include common/icepro-wifi.yaml
+  icepro_ble: !include common/icepro-ble.yaml
 
 esphome:
   project:
     name: EverythingSmartTechnology.Everything Presence Pro
-    version: "1.3.0+icepro.1"
+    version: "1.3.0+icepro.2"
 
 dashboard_import:
   package_import_url: github://icebrg78/everything-presence-pro/everything-presence-pro-wifi-ble-icepro.yaml@icepro

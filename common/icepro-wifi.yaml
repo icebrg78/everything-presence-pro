@@ -4,3 +4,33 @@ sensor:
     name: "WiFi Signal"
     update_interval: 60s
     entity_category: diagnostic
+  - platform: template
+    name: "WiFi Reconnects"
+    icon: "mdi:wifi-refresh"
+    accuracy_decimals: 0
+    update_interval: 60s
+    entity_category: diagnostic
+    lambda: |-
+      return id(icepro_wifi_connects) > 0 ? id(icepro_wifi_connects) - 1 : 0;
+
+text_sensor:
+  - platform: wifi_info
+    bssid:
+      name: "WiFi BSSID"
+      entity_category: diagnostic
+
+# Wi-Fi (re)connections since boot; the sensor shows connects minus the first.
+globals:
+  - id: icepro_wifi_connects
+    type: int
+    restore_value: no
+    initial_value: '0'
+
+interval:
+  - interval: 5s
+    then:
+      - lambda: |-
+          static bool icepro_wifi_was_connected = false;
+          const bool connected = wifi::global_wifi_component->is_connected();
+          if (connected && !icepro_wifi_was_connected) id(icepro_wifi_connects) += 1;
+          icepro_wifi_was_connected = connected;
