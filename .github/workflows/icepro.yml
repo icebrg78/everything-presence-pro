@@ -30,11 +30,37 @@ jobs:
       publish: false
       directory_name: everything-presence-pro-wifi-ble-icepro
 
+  build-wifi:
+    name: Build Pro WiFi (icepro)
+    uses: icebrg78/everything-presence-lite/.github/workflows/esphome-build.yml@2f84bcf65b402b330e92a91f34703dcf9d88b30d
+    with:
+      files: everything-presence-pro-wifi-icepro.yaml
+      name: Everything Presence Pro WiFi (icepro)
+      manifest_filename: everything-presence-pro-wifi-icepro-manifest.json
+      clean: false
+      esphome_version: 2026.10.2
+      publish: false
+      directory_name: everything-presence-pro-wifi-icepro
+
+  build-ethernet:
+    name: Build Pro Ethernet (icepro)
+    uses: icebrg78/everything-presence-lite/.github/workflows/esphome-build.yml@2f84bcf65b402b330e92a91f34703dcf9d88b30d
+    with:
+      files: everything-presence-pro-ethernet-icepro.yaml
+      name: Everything Presence Pro Ethernet (icepro)
+      manifest_filename: everything-presence-pro-ethernet-icepro-manifest.json
+      clean: false
+      esphome_version: 2026.10.2
+      publish: false
+      directory_name: everything-presence-pro-ethernet-icepro
+
   publish:
     name: Publish to GitHub Pages
     runs-on: ubuntu-latest
     needs:
       - build-wifi-ble
+      - build-wifi
+      - build-ethernet
     if: github.ref == 'refs/heads/icepro'
     concurrency:
       group: gh-pages-publish
