@@ -397,6 +397,23 @@ number:
     initial_value: 3
     entity_category: config
 
+  # icepro: minimum movement (mm) before a target's values are re-sent to
+  # Home Assistant. 0 = upstream behaviour (send every change). On-device
+  # zone, entry/exit, occupancy and relay logic always use every frame.
+  - platform: template
+    name: "Target Publish Threshold"
+    id: icepro_target_publish_threshold
+    icon: "mdi:filter-outline"
+    min_value: 0
+    max_value: 300
+    step: 5
+    unit_of_measurement: "mm"
+    mode: box
+    optimistic: true
+    restore_value: true
+    initial_value: 0
+    entity_category: config
+
   # Grace period after the static presence radar stops seeing anyone while a
   # tracking hold is active. 0 = hold lasts exactly as long as static presence.
   - platform: template
@@ -924,6 +941,21 @@ uart:
           float max_distance = float(id(ld2450_max_distance).state) * 10;
           float installation_angle = id(ld2450_installation_angle).state * DEGREES_TO_RADIANS;
 
+          // icepro: publish threshold. A target's entities are re-sent only when it
+          // moved at least this far from its last published position, or when its
+          // speed returns to zero (so a stopped target never shows a stale speed).
+          const float icepro_thr = id(icepro_target_publish_threshold).state;
+          auto icepro_publish = [&](float sx, float sy, float nx, float ny, float s_speed, int speed_byte) -> bool {
+            if (!(icepro_thr > 0)) return true;
+            if (std::isnan(sx) || std::isnan(sy)) return true;
+            const float dx = sx - nx, dy = sy - ny;
+            if ((dx * dx + dy * dy) >= (icepro_thr * icepro_thr)) return true;
+            return id(extra_entities) >= 5 && s_speed != 0 && *((int16_t *)(&bytes[speed_byte])) == 0;
+          };
+          // Raw position of target 1 on the previous published-rate frame: the stuck
+          // target check needs "the radar value changed", not "we published".
+          static float icepro_raw_x1 = NAN, icepro_raw_y1 = NAN;
+
           const static int MAX_POLY_VERTICES = 20;
 
           struct ParsedPolygon {
@@ -1089,7 +1121,17 @@ uart:
                 if (point_in_poly(p1_x, p1_y, poly_zones[3])) { zone_counts[3]++; id(last_zone_hold) = 4; }
                 update_entry_state(0, p1_x, p1_y);
               }
-              if (update_entities) {
+              if (update_entities && id(extra_entities) >= 3) {
+                id(ld2450_target1_active).publish_state(true);
+              }
+              if (update_entities && icepro_thr > 0) {
+                if (icepro_raw_x1 != p1_x || icepro_raw_y1 != p1_y) {
+                  id(target1_last_update) = now;
+                }
+                icepro_raw_x1 = p1_x;
+                icepro_raw_y1 = p1_y;
+              }
+              if (update_entities && icepro_publish(id(ld2450_target1_x).state, id(ld2450_target1_y).state, p1_x, p1_y, id(ld2450_target1_speed).state, 8)) {
                 switch (id(extra_entities)) {
                   case 5:
                     {
@@ -1200,7 +1242,10 @@ uart:
                 if (point_in_poly(p2_x, p2_y, poly_zones[3])) { zone_counts[3]++; id(last_zone_hold) = 4; }
                 update_entry_state(1, p2_x, p2_y);
               }
-              if (update_entities) {
+              if (update_entities && id(extra_entities) >= 3) {
+                id(ld2450_target2_active).publish_state(true);
+              }
+              if (update_entities && icepro_publish(id(ld2450_target2_x).state, id(ld2450_target2_y).state, p2_x, p2_y, id(ld2450_target2_speed).state, 16)) {
                 switch (id(extra_entities)) {
                   case 5:
                     {
@@ -1310,8 +1355,11 @@ uart:
                 if (point_in_poly(p3_x, p3_y, poly_zones[3])) { zone_counts[3]++; id(last_zone_hold) = 4; }
                 update_entry_state(2, p3_x, p3_y);
               }
-              
-              if (update_entities) {
+
+              if (update_entities && id(extra_entities) >= 3) {
+                id(ld2450_target3_active).publish_state(true);
+              }
+              if (update_entities && icepro_publish(id(ld2450_target3_x).state, id(ld2450_target3_y).state, p3_x, p3_y, id(ld2450_target3_speed).state, 24)) {
                 switch (id(extra_entities)) {
                   case 5:
                     {

@@ -1,0 +1,36 @@
+# ICEPRO overlay (icebrg78 fork) - shared by every icepro build.
+# Kept in its own files so rebasing the icepro branch onto upstream main
+# stays conflict-free. Nothing here changes detection behaviour.
+
+logger:
+  level: INFO
+
+# Health diagnostics: enough to tell a power dip from a watchdog, a crash,
+# a memory leak or an API-timeout reboot after the fact.
+debug:
+  update_interval: 60s
+
+sensor:
+  - platform: debug
+    free:
+      name: "Heap Free"
+      entity_category: diagnostic
+    min_free:
+      name: "Heap Min Free"
+      entity_category: diagnostic
+    block:
+      name: "Heap Largest Block"
+      entity_category: diagnostic
+    loop_time:
+      name: "Loop Time"
+      entity_category: diagnostic
+  - platform: uptime
+    name: "Uptime"
+    update_interval: 60s
+    entity_category: diagnostic
+
+text_sensor:
+  - platform: debug
+    reset_reason:
+      name: "Reset Reason"
+      entity_category: diagnostic

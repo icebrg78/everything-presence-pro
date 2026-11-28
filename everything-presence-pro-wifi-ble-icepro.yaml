@@ -1,0 +1,34 @@
+# ICEPRO build of the Everything Presence Pro - WiFi + Bluetooth proxy.
+# Upstream config is included unchanged; only the overrides below differ.
+#
+# 1. BLE scan window: upstream shares common/bluetooth-base.yaml (1100 ms /
+#    1100 ms, meant for Ethernet) with this Wi-Fi build. ESPHome warns that a
+#    window above 600 ms starves Wi-Fi on the shared radio. Use a Wi-Fi-safe
+#    window and narrow it further while a BLE connection is active.
+# 2. Health diagnostics (common/icepro-base.yaml, common/icepro-wifi.yaml).
+# 3. Own project version and update manifest (GitHub Pages of the fork).
+
+packages:
+  upstream: !include everything-presence-pro-wifi-ble.yaml
+  icepro_base: !include common/icepro-base.yaml
+  icepro_wifi: !include common/icepro-wifi.yaml
+
+esphome:
+  project:
+    name: EverythingSmartTechnology.Everything Presence Pro
+    version: "1.3.0+icepro.1"
+
+dashboard_import:
+  package_import_url: github://icebrg78/everything-presence-pro/everything-presence-pro-wifi-ble-icepro.yaml@icepro
+  import_full_config: false
+
+esp32_ble_tracker:
+  scan_parameters:
+    interval: 320ms
+    window: 300ms
+    connection_scan_window: 30ms
+    active: true
+
+update:
+  - id: !extend update_http_request
+    source: https://icebrg78.github.io/everything-presence-pro/everything-presence-pro-wifi-ble-icepro-manifest.json

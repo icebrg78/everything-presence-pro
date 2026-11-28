@@ -1,0 +1,6 @@
+# ICEPRO overlay - Wi-Fi builds only.
+sensor:
+  - platform: wifi_signal
+    name: "WiFi Signal"
+    update_interval: 60s
+    entity_category: diagnostic

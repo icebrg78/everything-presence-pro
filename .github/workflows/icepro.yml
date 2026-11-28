@@ -1,0 +1,63 @@
+name: ICEPRO firmware build
+
+# Builds the icepro variants with a pinned ESPHome version and publishes them
+# to this fork's GitHub Pages (gh-pages). Upstream's publish.yml is untouched.
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - icepro
+    paths:
+      - '**.yaml'
+      - '.github/workflows/icepro.yml'
+
+permissions:
+  contents: write
+  pages: write
+
+jobs:
+  build-wifi-ble:
+    name: Build Pro WiFi BLE (icepro)
+    # Reusable build workflow from our own Lite fork, pinned to a commit.
+    uses: icebrg78/everything-presence-lite/.github/workflows/esphome-build.yml@2f84bcf65b402b330e92a91f34703dcf9d88b30d
+    with:
+      files: everything-presence-pro-wifi-ble-icepro.yaml
+      name: Everything Presence Pro WiFi BLE (icepro)
+      manifest_filename: everything-presence-pro-wifi-ble-icepro-manifest.json
+      clean: false
+      esphome_version: 2026.10.2
+      publish: false
+      directory_name: everything-presence-pro-wifi-ble-icepro
+
+  publish:
+    name: Publish to GitHub Pages
+    runs-on: ubuntu-latest
+    needs:
+      - build-wifi-ble
+    if: github.ref == 'refs/heads/icepro'
+    concurrency:
+      group: gh-pages-publish
+      cancel-in-progress: false
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download packaged firmware
+        uses: actions/download-artifact@v4
+        with:
+          pattern: firmware-*
+          merge-multiple: true
+          path: output
+
+      - name: List output
+        run: find output -maxdepth 2 -type f | sort
+
+      - name: Deploy
+        uses: JamesIves/github-pages-deploy-action@v4
+        with:
+          branch: gh-pages
+          folder: output
+          clean: false
+          force: false
+          attempt-limit: 10
