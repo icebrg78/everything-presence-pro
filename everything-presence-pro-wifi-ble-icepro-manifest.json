@@ -8,7 +8,7 @@
       "chipFamily": "ESP32",
       "ota": {
         "path": "everything-presence-pro-wifi-ble-icepro/everything-presence-pro-esp32.ota.bin",
-        "md5": "6568ef74bf5f46544e3fd5b2297d5c6e"
+        "md5": "6ac1607fcd6a0ed9de77a81589f5e402"
       },
       "parts": [
         {
