@@ -76,6 +76,38 @@ jobs:
           merge-multiple: true
           path: output
 
+      - name: Checkout gh-pages (release index)
+        uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          path: pages
+
+      - name: Archive this build under releases/<version>/ and update icepro-versions.json
+        env:
+          HEAD_MSG: ${{ github.event.head_commit.message }}
+        run: |
+          python3 - <<'EOF'
+          import datetime, glob, json, os, shutil
+          out = 'output'
+          mans = sorted(glob.glob(out + '/*-icepro-manifest.json'))
+          ver = json.load(open(mans[0]))['version']
+          rel_dir = 'releases/' + ver.replace('+', '-') + '/'
+          os.makedirs(os.path.join(out, rel_dir), exist_ok=True)
+          for m in mans:
+              shutil.copy(m, os.path.join(out, rel_dir))
+              vd = m[:-len('-manifest.json')]
+              shutil.copytree(vd, os.path.join(out, rel_dir, os.path.basename(vd)),
+                              ignore=shutil.ignore_patterns('*.elf'), dirs_exist_ok=True)
+          idx = json.load(open('pages/icepro-versions.json'))
+          notes = (os.environ.get('HEAD_MSG') or '').split('\n')[0][:200]
+          rel = [r for r in idx['releases'] if r['version'] != ver]
+          rel.insert(0, {'version': ver, 'path': rel_dir, 'date': datetime.date.today().isoformat(),
+                         'commit': os.environ['GITHUB_SHA'][:7], 'notes': notes})
+          idx['releases'] = rel
+          json.dump(idx, open(os.path.join(out, 'icepro-versions.json'), 'w'), indent=1)
+          print('archived', ver, 'to', rel_dir)
+          EOF
+
       - name: List output
         run: find output -maxdepth 2 -type f | sort
 
