@@ -1,6 +1,6 @@
 {
   "name": "Everything Presence Pro Ethernet (icepro)",
-  "version": "1.3.0+icepro.2",
+  "version": "1.3.0.3",
   "home_assistant_domain": "esphome",
   "new_install_skip_erase": false,
   "builds": [
@@ -8,7 +8,7 @@
       "chipFamily": "ESP32",
       "ota": {
         "path": "everything-presence-pro-ethernet-icepro/everything-presence-pro-esp32.ota.bin",
-        "md5": "a7aace9c944eb936bccf11eb48ae06a0"
+        "md5": "6b1cbff6c83fd9c6b351977b7d25c937"
       },
       "parts": [
         {

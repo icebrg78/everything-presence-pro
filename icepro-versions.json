@@ -7,6 +7,13 @@
  ],
  "releases": [
   {
+   "version": "1.3.0.3",
+   "path": "releases/1.3.0.3/",
+   "date": "2026-11-29",
+   "commit": "4b41c47",
+   "notes": "icepro.3: wait for the manifest check before flashing"
+  },
+  {
    "version": "1.3.0+icepro.2",
    "path": "releases/1.3.0-icepro.2/",
    "date": "2026-11-28",
