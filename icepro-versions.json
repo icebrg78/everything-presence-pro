@@ -1,0 +1,32 @@
+{
+ "kind": "pro",
+ "variants": [
+  "wifi-ble",
+  "wifi",
+  "ethernet"
+ ],
+ "releases": [
+  {
+   "version": "1.3.0+icepro.2",
+   "path": "releases/1.3.0-icepro.2/",
+   "date": "2026-11-28",
+   "commit": "991e9ee",
+   "notes": "Publish threshold 100 mm, static range guard, BLE low-memory guard, Wi-Fi BSSID/reconnects, NC relay closed at boot"
+  },
+  {
+   "version": "1.3.0+icepro.1",
+   "path": "releases/1.3.0-icepro.1/",
+   "date": "2026-11-28",
+   "commit": "e44debf",
+   "notes": "Wi-Fi safe BLE scan window (320/300 ms), health sensors, INFO logging"
+  }
+ ],
+ "stock": {
+  "version": "1.3.0",
+  "base": "https://everythingsmarthome.github.io/everything-presence-pro/",
+  "pattern": "everything-presence-pro-{variant}-manifest.json",
+  "notes": "Original upstream firmware: no icepro fixes or health sensors; its own updater points back to upstream"
+ },
+ "base": "https://icebrg78.github.io/everything-presence-pro/",
+ "pattern": "everything-presence-pro-{variant}-icepro-manifest.json"
+}
