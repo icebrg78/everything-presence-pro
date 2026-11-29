@@ -38,7 +38,17 @@ api:
             manifest_url = url;
             id(update_http_request).set_source_url(manifest_url.c_str());
         - component.update: update_http_request
-        - delay: 1s
+        # icepro.3: the manifest check runs in a background task, so flashing 1 s later used the
+        # previous (stale) in-memory manifest and the download often died with no reboot.
+        # Wait until the new manifest is in (state AVAILABLE), at most 30 s; a same-version
+        # reflash never reaches AVAILABLE and goes ahead after 30 s with the fresh manifest.
+        - wait_until:
+            condition:
+              lambda: 'return id(update_http_request).state == update::UPDATE_STATE_AVAILABLE;'
+            timeout: 30s
+        - lambda: |-
+            ESP_LOGI("fw", "Manifest ready (state %d), flashing %s", (int) id(update_http_request).state,
+                     id(update_http_request).update_info.firmware_url.c_str());
         - update.perform:
             id: update_http_request
             force_update: true
