@@ -90,7 +90,10 @@ interval:
             if ((now - id(target1_last_update)) > timeout_ms && id(ld2450_target1_active).state == true) {
               ESP_LOGD("LD2450", "Stale target, clearing");
               id(reboot_ld2450_sensor).press();
-              id(target1_last_update) = now + 3000; //Prevent another reset for at least 3s
+              // icepro.4: re-arm only after another full timeout. Upstream set now + 3000 here;
+              // with unsigned math (now - (now + 3000)) wraps to a huge value, so the reset
+              // fired again every second until target 1 changed.
+              id(target1_last_update) = now;
             }
           }
 

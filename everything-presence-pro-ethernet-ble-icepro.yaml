@@ -1,0 +1,29 @@
+# ICEPRO build of the Everything Presence Pro - Ethernet + Bluetooth proxy.
+# Upstream config is included unchanged. BLE scan window stays at upstream's
+# 1100/1100 ms: on Ethernet the radio is not shared with Wi-Fi, so the Wi-Fi
+# starvation warning that the wifi-ble build fixes does not apply here.
+# Overrides: health diagnostics, NC relay at boot, BLE low-memory guard,
+# own project version, and the update manifest served by the Home Assistant
+# firmware hub (this variant is built locally, not by the GitHub workflow).
+
+packages:
+  upstream: !include everything-presence-pro-ethernet-ble.yaml
+  icepro_base: !include common/icepro-base.yaml
+  icepro_relay: !include common/icepro-relay.yaml
+  icepro_ble: !include common/icepro-ble.yaml
+
+esphome:
+  project:
+    name: EverythingSmartTechnology.Everything Presence Pro
+    version: "1.3.0.4"
+
+dashboard_import:
+  package_import_url: github://icebrg78/everything-presence-pro/everything-presence-pro-ethernet-ble-icepro.yaml@icepro
+  import_full_config: false
+
+update:
+  - id: !extend update_http_request
+    source: https://home.icepro.co.il/local/epfw/icebrg78/everything-presence-pro/everything-presence-pro-ethernet-ble-icepro-manifest.json
+    # icepro.4: no periodic self-check (it opened a TLS session every 6 h with
+    # BLE running: Kitchen heap 70 -> 31 KB). Home Assistant decides and pushes updates.
+    update_interval: never

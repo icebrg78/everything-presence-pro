@@ -37,6 +37,15 @@ api:
             static std::string manifest_url;
             manifest_url = url;
             id(update_http_request).set_source_url(manifest_url.c_str());
+            // icepro.4: pause Bluetooth so the TLS download has the memory it needs
+            // (Living Room OTA failed twice on 29/11 with ~20 KB min free).
+            #ifdef USE_ESP32_BLE
+            if (esp32_ble::global_ble && esp32_ble::global_ble->is_active()) {
+              ESP_LOGI("fw", "Disabling BLE for firmware update");
+              esp32_ble::global_ble->disable();
+            }
+            #endif
+        - delay: 3s
         - component.update: update_http_request
         # icepro.3: the manifest check runs in a background task, so flashing 1 s later used the
         # previous (stale) in-memory manifest and the download often died with no reboot.
@@ -52,6 +61,14 @@ api:
         - update.perform:
             id: update_http_request
             force_update: true
+        # icepro.4: still running = the flash did not happen; bring Bluetooth back.
+        - lambda: |-
+            #ifdef USE_ESP32_BLE
+            if (esp32_ble::global_ble && !esp32_ble::global_ble->is_active()) {
+              ESP_LOGW("fw", "Update did not reboot the sensor, re-enabling BLE");
+              esp32_ble::global_ble->enable();
+            }
+            #endif
     - action: get_build_flags
       then:
         - api.respond:
@@ -933,61 +950,33 @@ button:
     id: apply_update
     entity_category: diagnostic
     on_press:
-      - logger.log: "Applying firmware update based on selected configuration"
+      # icepro.4: upstream downloaded STOCK firmware from docs.everythingsmart.io here, which
+      # silently replaced the fork. Now: this fork's build of the selected variant from the
+      # Home Assistant firmware hub (same manifests the HA updater uses).
       - lambda: |-
-          // Build manifest URL based on selected options
           static std::string base_url;
-          base_url = "https://docs.everythingsmart.io/update/everything-presence-pro/everything-presence-pro-";
-
-          // Add network type (required, lowercase)
+          base_url = "https://home.icepro.co.il/local/epfw/icebrg78/everything-presence-pro/everything-presence-pro-";
           std::string network = id(firmware_network).current_option();
           std::transform(network.begin(), network.end(), network.begin(), ::tolower);
           base_url += network;
-
-          // Add features in alphabetical order (ble before co2)
-          if (id(firmware_ble).current_option() == "Enabled") {
-            base_url += "-ble";
-          }
-
-          if (id(firmware_co2).current_option() == "Enabled") {
-            base_url += "-co2";
-          }
-
-          base_url += "-manifest.json";
-
-          ESP_LOGI("firmware", "Switching to manifest: %s", base_url.c_str());
+          if (id(firmware_ble).current_option() == "Enabled") base_url += "-ble";
+          if (id(firmware_co2).current_option() == "Enabled") base_url += "-co2";
+          base_url += "-icepro-manifest.json";
+          ESP_LOGI("firmware", "Apply Update: %s", base_url.c_str());
           id(update_http_request).set_source_url(base_url.c_str());
+          #ifdef USE_ESP32_BLE
+          if (esp32_ble::global_ble && esp32_ble::global_ble->is_active()) esp32_ble::global_ble->disable();
+          #endif
+      - delay: 3s
       - component.update: update_http_request
-      - delay: 2s
+      - wait_until:
+          condition:
+            lambda: 'return id(update_http_request).state == update::UPDATE_STATE_AVAILABLE;'
+          timeout: 30s
       - update.perform:
           id: update_http_request
           force_update: true
-      - logger.log: "Applying firmware update based on selected configuration - using http fallback"
       - lambda: |-
-          // Build manifest URL based on selected options
-          static std::string base_url;
-          base_url = "http://docs.everythingsmart.io/update/everything-presence-pro/everything-presence-pro-";
-
-          // Add network type (required, lowercase)
-          std::string network = id(firmware_network).current_option();
-          std::transform(network.begin(), network.end(), network.begin(), ::tolower);
-          base_url += network;
-
-          // Add features in alphabetical order (ble before co2)
-          if (id(firmware_ble).current_option() == "Enabled") {
-            base_url += "-ble";
-          }
-
-          if (id(firmware_co2).current_option() == "Enabled") {
-            base_url += "-co2";
-          }
-
-          base_url += "-manifest.json";
-
-          ESP_LOGI("firmware", "Switching to manifest: %s", base_url.c_str());
-          id(update_http_request).set_source_url(base_url.c_str());
-      - component.update: update_http_request
-      - delay: 2s
-      - update.perform:
-          id: update_http_request
-          force_update: true
+          #ifdef USE_ESP32_BLE
+          if (esp32_ble::global_ble && !esp32_ble::global_ble->is_active()) esp32_ble::global_ble->enable();
+          #endif
