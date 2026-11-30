@@ -7,6 +7,13 @@
  ],
  "releases": [
   {
+   "version": "1.3.0.4",
+   "path": "releases/1.3.0.4/",
+   "date": "2026-11-30",
+   "commit": "a7d8660",
+   "notes": "icepro workflow: build ethernet-ble too, ESPHome 2026.11.1 for all Pro variants"
+  },
+  {
    "version": "1.3.0.3",
    "path": "releases/1.3.0.3/",
    "date": "2026-11-29",
