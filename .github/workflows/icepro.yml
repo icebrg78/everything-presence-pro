@@ -26,7 +26,7 @@ jobs:
       name: Everything Presence Pro WiFi BLE (icepro)
       manifest_filename: everything-presence-pro-wifi-ble-icepro-manifest.json
       clean: false
-      esphome_version: 2026.10.2
+      esphome_version: 2026.11.1
       publish: false
       directory_name: everything-presence-pro-wifi-ble-icepro
 
@@ -38,7 +38,7 @@ jobs:
       name: Everything Presence Pro WiFi (icepro)
       manifest_filename: everything-presence-pro-wifi-icepro-manifest.json
       clean: false
-      esphome_version: 2026.10.2
+      esphome_version: 2026.11.1
       publish: false
       directory_name: everything-presence-pro-wifi-icepro
 
@@ -50,9 +50,21 @@ jobs:
       name: Everything Presence Pro Ethernet (icepro)
       manifest_filename: everything-presence-pro-ethernet-icepro-manifest.json
       clean: false
-      esphome_version: 2026.10.2
+      esphome_version: 2026.11.1
       publish: false
       directory_name: everything-presence-pro-ethernet-icepro
+
+  build-ethernet-ble:
+    name: Build Pro Ethernet BLE (icepro)
+    uses: icebrg78/everything-presence-lite/.github/workflows/esphome-build.yml@2f84bcf65b402b330e92a91f34703dcf9d88b30d
+    with:
+      files: everything-presence-pro-ethernet-ble-icepro.yaml
+      name: Everything Presence Pro Ethernet BLE (icepro)
+      manifest_filename: everything-presence-pro-ethernet-ble-icepro-manifest.json
+      clean: false
+      esphome_version: 2026.11.1
+      publish: false
+      directory_name: everything-presence-pro-ethernet-ble-icepro
 
   publish:
     name: Publish to GitHub Pages
@@ -61,6 +73,7 @@ jobs:
       - build-wifi-ble
       - build-wifi
       - build-ethernet
+      - build-ethernet-ble
     if: github.ref == 'refs/heads/icepro'
     concurrency:
       group: gh-pages-publish
