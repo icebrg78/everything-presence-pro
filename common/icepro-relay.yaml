@@ -14,3 +14,62 @@ esphome:
                 id(relay_contact_mode).current_option() == "Normally Closed (NC)") {
               id(system_alarm_relay).turn_on();
             }
+
+# icepro.5 - relay health.
+# A Normally Closed alarm loop was found open while the firmware still held
+# the relay on (gym, 08/12/2026); one off/on cycle closed it again. The switch
+# state is only what the firmware last commanded, so:
+#  - read GPIO12 back (input enabled on the output pin) -> "Relay Pin Level";
+#  - every 10 min compare it with the commanded state, count mismatches
+#    ("Relay Pin Mismatches") and re-apply the relay state.
+# If a zone opens while Relay Pin Level stays on, the fault is in the relay
+# contact or the wiring, not the firmware.
+switch:
+  - id: !extend system_alarm_relay
+    pin:
+      number: GPIO12
+      mode:
+        input: true
+        output: true
+      ignore_strapping_warning: true
+
+globals:
+  - id: relay_pin_mismatches
+    type: uint32_t
+    initial_value: '0'
+
+binary_sensor:
+  - platform: template
+    name: Relay Pin Level
+    id: relay_pin_level
+    entity_category: diagnostic
+    icon: mdi:electric-switch
+    lambda: return gpio_get_level(GPIO_NUM_12) == 1;
+
+sensor:
+  - platform: template
+    name: Relay Pin Mismatches
+    id: relay_pin_mismatch_count
+    entity_category: diagnostic
+    icon: mdi:alert-octagram-outline
+    accuracy_decimals: 0
+    state_class: total_increasing
+    update_interval: never
+    lambda: return id(relay_pin_mismatches);
+
+interval:
+  - interval: 10min
+    then:
+      - lambda: |-
+          const bool pin = gpio_get_level(GPIO_NUM_12) == 1;
+          const bool cmd = id(system_alarm_relay).state;
+          if (pin != cmd) {
+            id(relay_pin_mismatches)++;
+            ESP_LOGW("icepro_relay", "Relay pin %d but commanded %d - re-applying", pin, cmd);
+          }
+          id(relay_pin_mismatch_count).publish_state(id(relay_pin_mismatches));
+      - if:
+          condition:
+            lambda: 'return id(system_alarm_mode).current_option() != "Disabled";'
+          then:
+            - script.execute: update_relay_state
