@@ -7,6 +7,13 @@
  ],
  "releases": [
   {
+   "version": "1.3.0.5",
+   "path": "releases/1.3.0.5/",
+   "date": "2026-12-08",
+   "commit": "d4820b1",
+   "notes": "icepro.5 (1.3.0.5): relay pin read-back, mismatch counter, 10-min relay re-assert"
+  },
+  {
    "version": "1.3.0.4",
    "path": "releases/1.3.0.4/",
    "date": "2026-11-30",
