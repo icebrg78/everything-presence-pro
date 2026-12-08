@@ -37,14 +37,10 @@ api:
             static std::string manifest_url;
             manifest_url = url;
             id(update_http_request).set_source_url(manifest_url.c_str());
-            // icepro.4: pause Bluetooth so the TLS download has the memory it needs
-            // (Living Room OTA failed twice on 29/11 with ~20 KB min free).
-            #ifdef USE_ESP32_BLE
-            if (esp32_ble::global_ble && esp32_ble::global_ble->is_active()) {
-              ESP_LOGI("fw", "Disabling BLE for firmware update");
-              esp32_ble::global_ble->disable();
-            }
-            #endif
+            // icepro.6: Bluetooth is NOT paused any more. icepro.4 called
+            // esp32_ble::global_ble->disable() here; on 08/12/2026 Kitchen and Living
+            // Room (1.3.0.4) hit a task watchdog reset ~18 s into this action, while
+            // the same download via the update entity (no BLE pause) worked.
         - delay: 3s
         - component.update: update_http_request
         # icepro.3: the manifest check runs in a background task, so flashing 1 s later used the
@@ -61,14 +57,8 @@ api:
         - update.perform:
             id: update_http_request
             force_update: true
-        # icepro.4: still running = the flash did not happen; bring Bluetooth back.
         - lambda: |-
-            #ifdef USE_ESP32_BLE
-            if (esp32_ble::global_ble && !esp32_ble::global_ble->is_active()) {
-              ESP_LOGW("fw", "Update did not reboot the sensor, re-enabling BLE");
-              esp32_ble::global_ble->enable();
-            }
-            #endif
+            ESP_LOGW("fw", "Update did not reboot the sensor");
     - action: get_build_flags
       then:
         - api.respond:
